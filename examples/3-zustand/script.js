@@ -1,4 +1,4 @@
-import { createStore } from 'https://cdn.skypack.dev/zustand@4.5.2/vanilla';
+import { createStore } from 'https://cdn.jsdelivr.net/npm/zustand@4.5.2/vanilla/+esm';
 
 const useAppStore = createStore((set, get) => ({
   userId: 'z_user_1',

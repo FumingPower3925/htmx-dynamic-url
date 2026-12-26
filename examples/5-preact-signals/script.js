@@ -1,4 +1,4 @@
-import { signal, effect } from 'https://cdn.skypack.dev/@preact/signals-core@1.6.1';
+import { signal, effect } from 'https://cdn.jsdelivr.net/npm/@preact/signals-core@1.6.1/+esm';
 
 const userId = signal('sig_1');
 const itemId = signal('s_item_A');

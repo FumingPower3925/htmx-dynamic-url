@@ -1,12 +1,12 @@
 {
   "name": "htmx-dynamic-url",
-  "version": "1.0.0",
+  "version": "1.2.1",
   "description": "HTMX extension to allow dynamic URL path templating based on JavaScript variables or store values.",
   "main": "src/dynamic-url.js",
   "type": "module",
   "scripts": {
-    "clean": "rm -rf dist",
-    "build": "npm run clean && mkdir -p dist && terser src/dynamic-url.js --compress --mangle --output dist/dynamic-url.min.js --source-map \"filename='dist/dynamic-url.min.js.map',url='dynamic-url.min.js.map'\"",
+    "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
+    "build": "npm run clean && node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && terser src/dynamic-url.js --compress --mangle --output dist/dynamic-url.min.js --source-map \"filename='dist/dynamic-url.min.js.map',url='dynamic-url.min.js.map',includeSources\"",
     "test": "npm run build && npm run test:src && npm run test:min",
     "test:src": "npm run test:v1:src && npm run test:v2:src && npm run test:v4:src",
     "test:min": "npm run test:v1:min && npm run test:v2:min && npm run test:v4:min",
@@ -58,11 +58,13 @@
   },
   "files": [
     "src/dynamic-url.js",
+    "types",
     "dist",
     "README.md",
     "LICENSE"
   ],
   "overrides": {
     "serialize-javascript": "^7.0.5"
-  }
+  },
+  "types": "types/dynamic-url.d.ts"
 }

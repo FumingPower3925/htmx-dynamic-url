@@ -1,4 +1,4 @@
-import { atom, createStore } from 'https://cdn.skypack.dev/jotai@2.8.3/vanilla?min';
+import { atom, createStore } from 'https://cdn.jsdelivr.net/npm/jotai@2.8.3/vanilla/+esm';
 
 const appStore = createStore();
 const userIdAtom = atom('jotai_1');

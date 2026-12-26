@@ -1,4 +1,4 @@
-import { atom, onSet } from 'https://cdn.skypack.dev/nanostores@0.10.3';
+import { atom, onSet } from 'https://cdn.jsdelivr.net/npm/nanostores@0.10.3/+esm';
 
 const userId = atom('nano_1');
 const itemId = atom('n_item_A');
