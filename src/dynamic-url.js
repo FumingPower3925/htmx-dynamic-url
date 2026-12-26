@@ -1,19 +1,17 @@
-htmx.defineExtension('dynamic-url', {
-    onEvent: function (name, evt) {
-        if (name !== "htmx:configRequest") {
-            return;
+(() => {
+    function resolvePath(originalPath, element) {
+        if (typeof originalPath !== 'string' || !originalPath.includes('{')) {
+            return null;
         }
 
-        let originalPath = evt.detail.path;
         const regex = /\{([^}]+)\}/g;
 
         if (!regex.test(originalPath)) {
-             regex.lastIndex = 0;
-             return;
+            regex.lastIndex = 0;
+            return null;
         }
         regex.lastIndex = 0;
 
-        const element = evt.detail.elt;
         const resolver = typeof htmx.config.dynamicUrlResolver === 'function' ? htmx.config.dynamicUrlResolver : null;
         const allowFallback = htmx.config.dynamicUrlAllowWindowFallback === true;
         let pathChanged = false;
@@ -74,8 +72,38 @@ htmx.defineExtension('dynamic-url', {
             return match;
         });
 
-        if (pathChanged) {
-            evt.detail.path = finalPath;
-        }
+        return pathChanged ? finalPath : null;
     }
-});
+
+    if (typeof htmx.registerExtension === 'function') {
+        htmx.registerExtension('dynamic-url', {
+            htmx_config_request: function (elt, detail) {
+                const request = detail && detail.ctx && detail.ctx.request;
+                if (!request || request.method === 'DIALOG' || typeof request.action !== 'string') {
+                    return;
+                }
+                if (request.action.startsWith('js:') || request.action.startsWith('javascript:')) {
+                    return;
+                }
+
+                const finalPath = resolvePath(request.action, elt || detail.ctx.sourceElement);
+                if (finalPath !== null) {
+                    request.action = finalPath;
+                }
+            }
+        });
+    } else if (typeof htmx.defineExtension === 'function') {
+        htmx.defineExtension('dynamic-url', {
+            onEvent: function (name, evt) {
+                if (name !== "htmx:configRequest") {
+                    return;
+                }
+
+                const finalPath = resolvePath(evt.detail.path, evt.detail.elt);
+                if (finalPath !== null) {
+                    evt.detail.path = finalPath;
+                }
+            }
+        });
+    }
+})();
