@@ -4,7 +4,7 @@
 
 **Resolve `{placeholders}` in HTMX request URLs based on your application's JavaScript state.**
 
-This extension allows you to use placeholder variables (`{myVar}`) within URL paths defined in `hx-*` attributes (like `hx-get`, `hx-post`, etc.). It dynamically resolves these variables against a configured JavaScript function just before the HTTP request is made, keeping your HTML clean and declarative.
+This extension allows you to use placeholder variables (`{myVar}`) within URL paths defined in `hx-*` attributes (like `hx-get`, `hx-post`, `hx-action`, etc.). It dynamically resolves these variables against a configured JavaScript function just before the HTTP request is made, keeping your HTML clean and declarative. It supports **HTMX 1.x, 2.x, and 4.x**.
 
 ## Table of Contents
 
@@ -87,11 +87,17 @@ Alternatively, download the file from the `dist/` or `src/` directory of this re
 
 ## Usage
 
-1.  **Activate the Extension:** Add the `hx-ext="dynamic-url"` attribute to a parent element (like `<body>`) or directly on elements using dynamic URLs.
-    ```html
-    <body hx-ext="dynamic-url">
+1.  **Activate the Extension:**
+    * **HTMX 1.x / 2.x:** Add the `hx-ext="dynamic-url"` attribute to a parent element (like `<body>`) or directly on elements using dynamic URLs.
+      ```html
+      <body hx-ext="dynamic-url">
+        ...
       </body>
-    ```
+      ```
+    * **HTMX 4.x:** Extensions are active globally once the script is loaded (`hx-ext` was removed in HTMX 4). You do not need `hx-ext`, though existing `hx-ext="dynamic-url"` attributes remain harmless during migration. To restrict which extensions may register, whitelist `'dynamic-url'` in your HTMX config meta tag:
+      ```html
+      <meta name="htmx-config" content='{"extensions": "dynamic-url"}'>
+      ```
 
 2.  **Use Placeholders:** Use curly braces (`{}`) to denote placeholders in your `hx-*` URL attributes. The text inside the braces is the variable name your resolver function will receive.
     ```html
@@ -104,9 +110,12 @@ Alternatively, download the file from the `dist/` or `src/` directory of this re
        Activate Version {versionId}
     </a>
 
-    <div hx-load="/api/items/{itemId}/widget"></div>
+    <!-- HTMX 4 also supports hx-action + hx-method, hx-query, and htmx.ajax() -->
+    <button hx-action="/api/items/{itemId}" hx-method="PATCH">
+      Update Item
+    </button>
     ```
-    > **Note:** The extension *only* resolves placeholders within the URL values of `hx-*` attributes (like `hx-get`, `hx-post`, `hx-put`, `hx-delete`, `hx-load`, `hx-source`, `hx-ws`, etc.). It does **not** automatically update placeholders found in regular text content (like the button text `Load User {userId}`). If you need to update visible text based on the same state, you'll need separate JavaScript logic, potentially triggered by state changes, which might involve calling `htmx.process()` on the relevant element. See the [Examples](#examples) for patterns.
+    > **Note:** The extension *only* resolves placeholders within request URLs (such as `hx-get`, `hx-post`, `hx-put`, `hx-patch`, `hx-delete`, `hx-query`, `hx-action`, and `htmx.ajax()`). In HTMX 4, `js:` / `javascript:` actions and `DIALOG` methods are automatically skipped so inline JavaScript object literals are never modified. It does **not** automatically update placeholders found in regular text content (like the button text `Load User {userId}`). If you need to update visible text based on the same state, you'll need separate JavaScript logic. See the [Examples](#examples) for patterns.
 
 ## Configuration
 
@@ -117,8 +126,8 @@ Configure the extension by setting properties on the global `htmx.config` object
 This is the **preferred** and most flexible way to configure the extension.
 
 * **Type:** `function`
-* **Signature:** `(variableName: string) => string | number | boolean | undefined`
-* **Description:** Assign a JavaScript function that takes the placeholder variable name (the string inside `{}`) as input. The function should return the corresponding value from your application's state.
+* **Signature:** `(variableName: string, element: Element) => string | number | boolean | undefined`
+* **Description:** Assign a JavaScript function that takes the placeholder variable name (the string inside `{}`) and the triggering DOM element as inputs. The function should return the corresponding value from your application's state.
 * **Return Value:**
     * Return the resolved `string`, `number`, or `boolean` value. These will be URL-encoded before substitution.
     * Return `undefined` if the `variableName` cannot be resolved by your logic. The extension will log a warning, and the placeholder will remain unchanged in the URL path.
@@ -281,7 +290,7 @@ When loading this extension (or HTMX itself) from a CDN, it is highly recommende
 
 ## Testing
 
-This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://mochajs.org/), [Chai](https://www.chaijs.com/), and [Puppeteer](https://pptr.dev/) (via `karma-chrome-launcher`) to run tests against different versions of HTMX (v1 and v2) using both the source (`src/dynamic-url.js`) and minified (`dist/dynamic-url.min.js`) versions of the extension.
+This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://mochajs.org/), and [Chai](https://www.chaijs.com/) (via `karma-chrome-launcher` and `karma-firefox-launcher`) to run tests against different versions of HTMX (v1, v2, and v4) using both the source (`src/dynamic-url.js`) and minified (`dist/dynamic-url.min.js`) versions of the extension.
 
 **Prerequisites:**
 
@@ -289,11 +298,11 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
 2.  Navigate to the root directory: `cd htmx-dynamic-url`
 3.  Install development dependencies: `npm install`
 4.  Ensure you have Google Chrome or Chromium installed.
-5.  Set the `CHROME_PATH` environment variable to the full path of the Chrome/Chromium executable. Examples:
-    * Linux: `export CHROME_PATH=/usr/bin/google-chrome`
-    * macOS: `export CHROME_PATH="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
-    * Windows (Command Prompt): `set CHROME_PATH="C:\Program Files\Google\Chrome\Application\chrome.exe"`
-    * Windows (PowerShell): `$env:CHROME_PATH='C:\Program Files\Google\Chrome\Application\chrome.exe'`
+5.  If Chrome/Chromium is not on `PATH`, set the `CHROME_BIN` environment variable to the full path of the executable. Examples:
+    * Linux: `export CHROME_BIN=/usr/bin/google-chrome`
+    * macOS: `export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
+    * Windows (Command Prompt): `set CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe"`
+    * Windows (PowerShell): `$env:CHROME_BIN='C:\Program Files\Google\Chrome\Application\chrome.exe'`
 
 **Running Tests:**
 
@@ -301,14 +310,14 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
     ```bash
     npm test
     ```
-    This command will first build the minified version (`npm run build`), then run the complete test suite against HTMX v1 & v2 using both the source and minified extension files.
+    This command will first build the minified version (`npm run build`), then run the complete test suite against HTMX v1, v2, and v4 using both the source and minified extension files.
 
-* **Run tests only for the source file (HTMX v1 & v2):**
+* **Run tests only for the source file (HTMX v1, v2, & v4):**
     ```bash
     npm run test:src
     ```
 
-* **Run tests only for the minified file (HTMX v1 & v2):**
+* **Run tests only for the minified file (HTMX v1, v2, & v4):**
     ```bash
     npm run test:min
     ```
@@ -319,6 +328,8 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
     * `npm run test:v1:min` (HTMX v1, Minified File)
     * `npm run test:v2:src` (HTMX v2, Source File)
     * `npm run test:v2:min` (HTMX v2, Minified File)
+    * `npm run test:v4:src` (HTMX v4, Source File)
+    * `npm run test:v4:min` (HTMX v4, Minified File)
 
 * **Watch Mode for Development:**
     To automatically re-run tests when files change, use the corresponding `watch` scripts:
@@ -326,6 +337,8 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
     * `npm run test:watch:v1:min`
     * `npm run test:watch:v2:src`
     * `npm run test:watch:v2:min`
+    * `npm run test:watch:v4:src`
+    * `npm run test:watch:v4:min`
     Press `Ctrl+C` to stop watch mode.
 
 The tests use `cross-env` to set environment variables (`HTMX_VERSION`, `EXT_FILE`) needed by the Karma configuration (`karma.conf.cjs`).
