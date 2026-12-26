@@ -17,6 +17,7 @@ This extension allows you to use placeholder variables (`{myVar}`) within URL pa
 * [Configuration](#configuration)
     * [`htmx.config.dynamicUrlResolver`](#htmxconfigdynamicurlresolver-recommended)
     * [`htmx.config.dynamicUrlAllowWindowFallback`](#htmxconfigdynamicurlallowwindowfallback-optional)
+* [Comparison with `htmx-ext-path-params`](#comparison-with-htmx-ext-path-params)
 * [Placeholder Resolution Logic](#placeholder-resolution-logic)
 * [Examples](#examples)
     * [Running the Examples](#running-the-examples)
@@ -33,7 +34,7 @@ This extension allows you to use placeholder variables (`{myVar}`) within URL pa
 
 When using HTMX, you often need to make requests to URLs that depend on the current client-side state (e.g., the ID of the currently selected user, the active theme, etc.). Traditionally, this might involve:
 
-* Writing JavaScript `on HtmxConfigEvent` to manually modify `evt.detail.path` or `evt.detail.parameters`.
+* Writing JavaScript listeners for `htmx:configRequest` (HTMX 1.x/2.x) or `htmx:config:request` (HTMX 4) to manually modify `evt.detail.path` or `evt.detail.parameters`.
 * Embedding state directly into HTML attributes, which can become messy.
 
 The `dynamic-url` extension provides a cleaner, declarative approach. You define your URLs with intuitive placeholders directly in your `hx-*` attributes, and configure a central resolver function to supply the dynamic values from your application's state, regardless of how you manage that state (vanilla JS, Nano Stores, Zustand, Signals, etc.).
@@ -53,22 +54,22 @@ Include the extension script **after** HTMX has been loaded.
 
 ### CDN (Recommended)
 
-Use the jsDelivr CDN to load the extension. Replace `PLACEHOLDER...` with the correct SRI hash for enhanced security.
+Use the jsDelivr CDN to load the extension. The examples below pin an immutable version tag (`@v1.2.1`) together with its SRI hash. HTMX 1.x, 2.x and 4.x are supported (the example loads HTMX 2.0.11); swap the HTMX script for the major line you use. Never reference `@main` with an `integrity` attribute: the file behind a branch changes, so the hash would break.
 
 **Minified (Recommended for Production):**
 ```html
-<script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.min.js" integrity="sha384-ujb1lZYygJmzgSwoxRggbCHcjc0rB2XoQrxeTUQyRjrOnlCoYta87iKBWq3EsdM2" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@main/dist/dynamic-url.min.js" integrity="sha384-xxVgKkpktWTjUH4Cm0qayrpF+ExQhdH4qTYclC+Nnk9ueDVuDhbD6xmypjjRKUzG" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/dist/dynamic-url.min.js" integrity="sha384-xxVgKkpktWTjUH4Cm0qayrpF+ExQhdH4qTYclC+Nnk9ueDVuDhbD6xmypjjRKUzG" crossorigin="anonymous"></script>
 ```
 
 **Source (for debugging):**
 ```html
-<script src="https://unpkg.com/htmx.org@1.9.12/dist/htmx.js" integrity="sha384-qbtR4rS9RrUMECUWDWM2+YGgN3U4V4ZncZ0BvUcg9FGct0jqXz3PUdVpU1p0yrXS" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.js" integrity="sha384-gmJEF2eAKY4e+FDN+qtKIivWyb6ANwDB7JUdUybKgQspPKyEX/pIRZG/0uaRoW2C" crossorigin="anonymous"></script>
 
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@main/src/dynamic-url.js" integrity="sha384-RdVIdMW+QYVcpskO4t93z4xDEt5Ax6ROTZ3VkQmZ2z5fNH9jY1c7VFreodRtBDiZ" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/src/dynamic-url.js" integrity="sha384-RdVIdMW+QYVcpskO4t93z4xDEt5Ax6ROTZ3VkQmZ2z5fNH9jY1c7VFreodRtBDiZ" crossorigin="anonymous"></script>
 ```
-> **Note:** Find the correct SRI hashes for the specific file versions you are using (e.g., via [srihash.org](https://www.srihash.org/)).
+> **Note:** The SRI hashes above are for the exact `v1.2.1` and HTMX 2.0.11 files. When you change a version, regenerate the hash (e.g., via [srihash.org](https://www.srihash.org/) or `openssl dgst -sha384 -binary FILE | openssl base64 -A`). Release assets also include a `SHA384SUMS` file. HTMX 4 support requires a release newer than `v1.2.1`; until then use a local build of this repository.
 
 ### Local File
 
@@ -243,17 +244,17 @@ The examples cover:
 
 ### Running the Examples
 
-Each example is self-contained and uses CDN links for dependencies.
+Each example is self-contained and loads the extension from the repository build (`../../dist/dynamic-url.min.js`, so run `npm install && npm run build` first if `dist/` is stale) and loads HTMX and the state library from CDNs. Serve the repository root (e.g. `python -m http.server 8000` from the root and open `/examples/1-vanilla-js/`) so the relative path resolves.
 
 1.  Clone this repository: `git clone https://github.com/FumingPower3925/htmx-dynamic-url.git`
 2.  Navigate to the root directory: `cd htmx-dynamic-url`
-3.  Choose an example and navigate into its directory: `cd examples/1-vanilla-js` (or any other example number)
-4.  Start a simple local web server in that directory. If you have Python 3:
+3.  Build the extension: `npm install && npm run build`
+4.  Start a simple local web server from the repository root. If you have Python 3:
     ```bash
     python -m http.server 8000
     ```
-    (Or use `python -m SimpleHTTPServer 8000` for Python 2, or `npx serve`, etc.)
-5.  Open your web browser and go to `http://localhost:8000`.
+    (Or use `npx serve`, etc.)
+5.  Open your web browser and go to `http://localhost:8000/examples/1-vanilla-js/` (or any other example directory).
 6.  Open the browser's developer console (F12) to see logs from the resolver and HTMX. Use the Network tab to inspect the requested URLs – they should have the placeholders correctly replaced. (Requests will likely 404, which is expected with a simple static server).
 
 ## Security Considerations
@@ -274,6 +275,8 @@ Ensure HTMX itself and this extension script are loaded in a CSP-compliant manne
 * The `dynamicUrlResolver` should return the intended data (`string`, `number`, `boolean`).
 * The extension automatically applies `encodeURIComponent()` to the resolved value *after* it's returned by the resolver (or fallback) and *before* it's substituted into the URL path. This prevents values containing special characters (like `/`, `?`, `&`) from breaking the URL structure.
 
+* Values of exactly `.` or `..` are not neutralised by `encodeURIComponent()`, and a browser or server may treat them as path segments (`/users/../admin`). Validate resolver output so it never yields `.` or `..` for a path segment.
+
 ### Regex Safety
 
 The internal mechanism for finding `{placeholders}` uses safe string methods or a non-vulnerable regular expression pattern. It does not execute user-provided patterns or introduce regex-based vulnerabilities (ReDoS).
@@ -283,7 +286,7 @@ The internal mechanism for finding `{placeholders}` uses safe string methods or 
 When loading this extension (or HTMX itself) from a CDN, it is highly recommended to use the `integrity` attribute on the `<script>` tag. This ensures the browser only executes the script if its content matches the expected hash, protecting against CDN compromises. Remember to generate the correct hash for the specific version you are using.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@main/dist/dynamic-url.min.js"
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/dist/dynamic-url.min.js"
         integrity="sha384-xxVgKkpktWTjUH4Cm0qayrpF+ExQhdH4qTYclC+Nnk9ueDVuDhbD6xmypjjRKUzG"
         crossorigin="anonymous"></script>
 ```

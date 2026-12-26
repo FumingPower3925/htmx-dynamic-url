@@ -4,9 +4,12 @@ on:
   release:
     types: [ created ]
 
+permissions:
+  contents: read
+
 jobs:
   upload-assets:
-    name: Build and upload release assets
+    name: Build, test and upload release assets
     runs-on: ubuntu-latest
 
     permissions:
@@ -25,10 +28,21 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Build minified version
-        run: npm run build
+      - name: Build and test
+        env:
+          KARMA_BROWSER: ChromeHeadlessNoSandbox
+        run: npm test
+
+      - name: Generate checksums
+        run: |
+          cp src/dynamic-url.js dynamic-url.js
+          cp dist/dynamic-url.min.js dynamic-url.min.js
+          cp dist/dynamic-url.min.js.map dynamic-url.min.js.map
+          sha384sum dynamic-url.js dynamic-url.min.js dynamic-url.min.js.map > SHA384SUMS
+          cat SHA384SUMS
 
       - name: Upload assets to release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release upload "${{ github.event.release.tag_name }}" src/dynamic-url.js dist/dynamic-url.min.js
+          TAG_NAME: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG_NAME" dynamic-url.js dynamic-url.min.js dynamic-url.min.js.map SHA384SUMS

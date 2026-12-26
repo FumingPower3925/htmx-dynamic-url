@@ -13,6 +13,13 @@ updates:
     ignore:
       - dependency-name: "chai"
         versions: [">= 5.0.0"]
+      # Keep each htmx alias pinned to its major line; the tests cover all three.
+      - dependency-name: "htmx-v1"
+        versions: [">= 2.0.0"]
+      - dependency-name: "htmx-v2"
+        versions: [">= 3.0.0"]
+      - dependency-name: "htmx-v4"
+        versions: [">= 5.0.0"]
     groups:
       # `groups` defaults to applies-to: version-updates, so security updates
       # bypassed grouping entirely and arrived as one PR each. Both scopes need

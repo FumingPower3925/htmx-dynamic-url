@@ -1,4 +1,4 @@
-import { proxy, subscribe } from 'https://cdn.skypack.dev/valtio@1.13.2/vanilla?min';
+import { proxy, subscribe } from 'https://cdn.jsdelivr.net/npm/valtio@1.13.2/vanilla/+esm';
 
 const appState = proxy({ userId: 'valtio_1', itemId: 'v_item_A' });
 
