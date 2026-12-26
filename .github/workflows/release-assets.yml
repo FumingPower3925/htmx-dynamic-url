@@ -28,10 +28,20 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Set up Chrome
+        id: setup-chrome
+        uses: browser-actions/setup-chrome@v2
+        with:
+          chrome-version: stable
+
       - name: Build and test
         env:
           KARMA_BROWSER: ChromeHeadlessNoSandbox
+          CHROME_BIN: ${{ steps.setup-chrome.outputs.chrome-path }}
         run: npm test
+
+      - name: Verify dist bundle matches the tagged commit
+        run: git diff --exit-code dist/dynamic-url.min.js
 
       - name: Generate checksums
         run: |
@@ -45,4 +55,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           TAG_NAME: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG_NAME" dynamic-url.js dynamic-url.min.js dynamic-url.min.js.map SHA384SUMS
+        run: gh release upload --clobber "$TAG_NAME" dynamic-url.js dynamic-url.min.js dynamic-url.min.js.map SHA384SUMS

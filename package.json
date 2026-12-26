@@ -6,7 +6,7 @@
   "type": "module",
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
-    "build": "npm run clean && node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && terser src/dynamic-url.js --compress --mangle --output dist/dynamic-url.min.js --source-map \"filename='dist/dynamic-url.min.js.map',url='dynamic-url.min.js.map'\"",
+    "build": "npm run clean && node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && terser src/dynamic-url.js --compress --mangle --output dist/dynamic-url.min.js --source-map \"filename='dist/dynamic-url.min.js.map',url='dynamic-url.min.js.map',includeSources\"",
     "test": "npm run build && npm run test:src && npm run test:min",
     "test:src": "npm run test:v1:src && npm run test:v2:src && npm run test:v4:src",
     "test:min": "npm run test:v1:min && npm run test:v2:min && npm run test:v4:min",

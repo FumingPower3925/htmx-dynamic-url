@@ -69,7 +69,7 @@ Use the jsDelivr CDN to load the extension. The examples below pin an immutable 
 
 <script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/src/dynamic-url.js" integrity="sha384-RdVIdMW+QYVcpskO4t93z4xDEt5Ax6ROTZ3VkQmZ2z5fNH9jY1c7VFreodRtBDiZ" crossorigin="anonymous"></script>
 ```
-> **Note:** The SRI hashes above are for the exact `v1.2.1` and HTMX 2.0.11 files. When you change a version, regenerate the hash (e.g., via [srihash.org](https://www.srihash.org/) or `openssl dgst -sha384 -binary FILE | openssl base64 -A`). Release assets also include a `SHA384SUMS` file. HTMX 4 support requires a release newer than `v1.2.1`; until then use a local build of this repository.
+> **Note:** The SRI hashes above are for the exact `v1.2.1` and HTMX 2.0.11 files. When you change a version, regenerate the hash (e.g., via [srihash.org](https://www.srihash.org/) or `openssl dgst -sha384 -binary FILE | openssl base64 -A`). Release assets also include a `SHA384SUMS` file with hex digests for `sha384sum -c SHA384SUMS` (these are not the base64 `sha384-...` values used in `integrity` attributes). HTMX 4 support requires a release newer than `v1.2.1`; until then use a local build of this repository.
 
 ### Local File
 

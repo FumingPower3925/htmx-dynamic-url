@@ -20,6 +20,9 @@ updates:
         versions: [">= 3.0.0"]
       - dependency-name: "htmx-v4"
         versions: [">= 5.0.0"]
+      # Companion rule in case the npm: alias is resolved to the real package name.
+      - dependency-name: "htmx.org"
+        update-types: ["version-update:semver-major"]
     groups:
       # `groups` defaults to applies-to: version-updates, so security updates
       # bypassed grouping entirely and arrived as one PR each. Both scopes need
