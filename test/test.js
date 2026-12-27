@@ -71,6 +71,20 @@ describe('Dynamic URL Extension', function() {
         document.querySelectorAll('[data-dynamic-url-test="true"]').forEach(elt => elt.remove());
     }
 
+    async function captureWarnings(fn) {
+        var warnings = [];
+        var origWarn = console.warn;
+        console.warn = function() {
+            warnings.push(Array.prototype.join.call(arguments, ' '));
+        };
+        try {
+            var result = await fn();
+            return { result: result, warnings: warnings };
+        } finally {
+            console.warn = origWarn;
+        }
+    }
+
     const mockChatIdAtom = { _val: 111, get() { return this._val; }};
     const mockUserStore = {
         _state: { id: 'test-user', email: 'test@example.com' },
@@ -210,6 +224,123 @@ describe('Dynamic URL Extension', function() {
             var path = await getDispatchedPath(elt);
             expect(path).to.equal(expectedUnresolved('/props/{toString}'));
         });
+
+        it('should treat explicit undefined own property on window as unresolved', async function() {
+            window.mockEmpty = undefined;
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+            var elt = makeElt({'hx-get': '/items/{mockEmpty}'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/items/{mockEmpty}'));
+            expect(captured.warnings.some(msg => msg.includes('mockEmpty'))).to.equal(true);
+        });
+
+        it('should treat nested explicit undefined property on window as unresolved', async function() {
+            window.mockSystem = { details: { code: undefined } };
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+            var elt = makeElt({'hx-get': '/systems/{mockSystem.details.code}'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/systems/{mockSystem.details.code}'));
+            expect(captured.warnings.some(msg => msg.includes('mockSystem.details.code'))).to.equal(true);
+        });
+
+        it('should treat window fallback .get() returning undefined as unresolved', async function() {
+            window.mockBadAtom = { get() { return undefined; } };
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+            var elt = makeElt({'hx-get': '/atoms/{mockBadAtom}'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/atoms/{mockBadAtom}'));
+            expect(captured.warnings.some(msg => msg.includes('mockBadAtom'))).to.equal(true);
+        });
+
+        it('should still resolve falsy non-undefined values via window fallback', async function() {
+            window.mockFallbackAtom = { get() { return 0; } };
+            window.mockSystem = false;
+            window.id = '';
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+
+            var eltZero = makeElt({'hx-get': '/items/{mockFallbackAtom}'});
+            var eltFalse = makeElt({'hx-get': '/flags/{mockSystem}'});
+            var eltEmpty = makeElt({'hx-get': '/empty/{id}/list'});
+
+            expect(await getDispatchedPath(eltZero)).to.equal('/items/0');
+            expect(await getDispatchedPath(eltFalse)).to.equal('/flags/false');
+            expect(await getDispatchedPath(eltEmpty)).to.equal('/empty//list');
+        });
+    });
+
+    describe('Dot-Segment Path Traversal Guard', function() {
+        it('should reject "." from resolver as unresolved and log a warning', async function() {
+            htmx.config.dynamicUrlResolver = (varName) => (varName === 'id' ? '.' : undefined);
+            var elt = makeElt({'hx-get': '/api/users/{id}/profile'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/api/users/{id}/profile'));
+            expect(captured.result).to.not.equal('/api/users/profile');
+            expect(captured.warnings.some(msg => msg.includes('id'))).to.equal(true);
+        });
+
+        it('should reject ".." from resolver as unresolved and log a warning', async function() {
+            htmx.config.dynamicUrlResolver = (varName) => (varName === 'id' ? '..' : undefined);
+            var elt = makeElt({'hx-get': '/api/users/{id}/profile'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/api/users/{id}/profile'));
+            expect(captured.result).to.not.equal('/api/profile');
+            expect(captured.warnings.some(msg => msg.includes('id'))).to.equal(true);
+        });
+
+        it('should reject "." and ".." from window fallback and .get() as unresolved', async function() {
+            window.mockFallbackId = '..';
+            window.mockFallbackAtom = { get() { return '.'; } };
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+
+            var eltDotDot = makeElt({'hx-get': '/api/users/{mockFallbackId}/profile'});
+            var eltDot = makeElt({'hx-get': '/api/users/{mockFallbackAtom}/profile'});
+
+            var capturedDotDot = await captureWarnings(() => getDispatchedPath(eltDotDot));
+            var capturedDot = await captureWarnings(() => getDispatchedPath(eltDot));
+
+            expect(capturedDotDot.result).to.equal(expectedUnresolved('/api/users/{mockFallbackId}/profile'));
+            expect(capturedDotDot.warnings.some(msg => msg.includes('mockFallbackId'))).to.equal(true);
+            expect(capturedDot.result).to.equal(expectedUnresolved('/api/users/{mockFallbackAtom}/profile'));
+            expect(capturedDot.warnings.some(msg => msg.includes('mockFallbackAtom'))).to.equal(true);
+        });
+
+        it('should not fall back to window when resolver returns a dot-segment', async function() {
+            htmx.config.dynamicUrlResolver = (varName) => (varName === 'id' ? '..' : undefined);
+            window.id = 'safe-fallback';
+            htmx.config.dynamicUrlAllowWindowFallback = true;
+
+            var elt = makeElt({'hx-get': '/api/users/{id}/profile'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/api/users/{id}/profile'));
+            expect(captured.warnings.some(msg => msg.includes('id'))).to.equal(true);
+        });
+
+        it('should still allow non-dot-segment values containing dots', async function() {
+            var values = {
+                ver: 'v1.2',
+                triple: '...',
+                hidden: '.hidden',
+                slash: '../admin'
+            };
+            htmx.config.dynamicUrlResolver = (varName) => values[varName];
+
+            expect(await getDispatchedPath(makeElt({'hx-get': '/files/{ver}/info'}))).to.equal('/files/v1.2/info');
+            expect(await getDispatchedPath(makeElt({'hx-get': '/files/{triple}/info'}))).to.equal('/files/.../info');
+            expect(await getDispatchedPath(makeElt({'hx-get': '/files/{hidden}/info'}))).to.equal('/files/.hidden/info');
+            expect(await getDispatchedPath(makeElt({'hx-get': '/files/{slash}/info'}))).to.equal('/files/..%2Fadmin/info');
+        });
+
+        it('should resolve valid placeholders while keeping dot-segment placeholders unchanged', async function() {
+            htmx.config.dynamicUrlResolver = (varName) => {
+                if (varName === 'userId') return 'u1';
+                if (varName === 'fileId') return '..';
+                return undefined;
+            };
+            var elt = makeElt({'hx-get': '/api/users/{userId}/files/{fileId}/download'});
+            var captured = await captureWarnings(() => getDispatchedPath(elt));
+            expect(captured.result).to.equal(expectedUnresolved('/api/users/u1/files/{fileId}/download'));
+            expect(captured.warnings.some(msg => msg.includes('fileId'))).to.equal(true);
+        });
     });
 
     describe('General Behavior & Edge Cases', function() {
@@ -338,6 +469,17 @@ describe('Dynamic URL Extension', function() {
                 var elt = makeElt({'hx-get': '/items/{unresolvedVar}'});
                 var configAction = await getConfigRequestAction(elt);
                 expect(configAction).to.equal('/items/{unresolvedVar}');
+            });
+
+            it('should leave dot-segment placeholder untouched during htmx:config:request and hx-action POST', async function() {
+                htmx.config.dynamicUrlResolver = (varName) => (varName === 'id' ? '..' : undefined);
+                var eltGet = makeElt({'hx-get': '/api/users/{id}/profile'});
+                var configAction = await getConfigRequestAction(eltGet);
+                expect(configAction).to.equal('/api/users/{id}/profile');
+
+                var eltPost = makeElt({'hx-action': '/api/users/{id}/profile', 'hx-method': 'POST'});
+                var postAction = await getDispatchedPath(eltPost);
+                expect(postAction).to.equal('/api/users/{id}/profile');
             });
 
             it('should resolve placeholders with hx-action and hx-method', async function() {
