@@ -1,3 +1,5 @@
+import { expect } from 'chai';
+
 describe('Dynamic URL Extension', function() {
     var isHtmx4 = typeof htmx.registerExtension === 'function';
     var initialResolver = htmx.config.dynamicUrlResolver;

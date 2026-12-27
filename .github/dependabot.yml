@@ -11,8 +11,6 @@ updates:
     assignees:
       - "FumingPower3925"
     ignore:
-      - dependency-name: "chai"
-        versions: [">= 5.0.0"]
       # Keep each htmx alias pinned to its major line; the tests cover all three.
       - dependency-name: "htmx-v1"
         versions: [">= 2.0.0"]

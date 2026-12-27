@@ -294,19 +294,14 @@ When loading this extension (or HTMX itself) from a CDN, it is highly recommende
 
 ## Testing
 
-This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://mochajs.org/), and [Chai](https://www.chaijs.com/) (via `karma-chrome-launcher` and `karma-firefox-launcher`) to run tests against different versions of HTMX (v1, v2, and v4) using both the source (`src/dynamic-url.js`) and minified (`dist/dynamic-url.min.js`) versions of the extension.
+This project uses [@web/test-runner](https://modern-web.dev/docs/test-runner/overview/) with [Playwright](https://playwright.dev/) and [Chai](https://www.chaijs.com/) to run tests in Chromium, Firefox, and WebKit against different versions of HTMX (v1, v2, and v4), using both the source (`src/dynamic-url.js`) and minified (`dist/dynamic-url.min.js`) versions of the extension.
 
 **Prerequisites:**
 
 1.  Clone the repository: `git clone https://github.com/FumingPower3925/htmx-dynamic-url.git`
 2.  Navigate to the root directory: `cd htmx-dynamic-url`
 3.  Install development dependencies: `npm install`
-4.  Ensure you have Google Chrome or Chromium installed.
-5.  If Chrome/Chromium is not on `PATH`, set the `CHROME_BIN` environment variable to the full path of the executable. Examples:
-    * Linux: `export CHROME_BIN=/usr/bin/google-chrome`
-    * macOS: `export CHROME_BIN="/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"`
-    * Windows (Command Prompt): `set CHROME_BIN="C:\Program Files\Google\Chrome\Application\chrome.exe"`
-    * Windows (PowerShell): `$env:CHROME_BIN='C:\Program Files\Google\Chrome\Application\chrome.exe'`
+4.  Install the Playwright browsers: `npx playwright install chromium firefox webkit` (on Linux, add `--with-deps` to also install the required system libraries).
 
 **Running Tests:**
 
@@ -335,6 +330,12 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
     * `npm run test:v4:src` (HTMX v4, Source File)
     * `npm run test:v4:min` (HTMX v4, Minified File)
 
+* **Run a single browser:**
+    Set the `BROWSER` environment variable to `chromium`, `firefox`, or `webkit` (all three run by default):
+    ```bash
+    BROWSER=webkit npm run test:v4:src
+    ```
+
 * **Watch Mode for Development:**
     To automatically re-run tests when files change, use the corresponding `watch` scripts:
     * `npm run test:watch:v1:src`
@@ -345,7 +346,7 @@ This project uses [Karma](https://karma-runner.github.io/), [Mocha](https://moch
     * `npm run test:watch:v4:min`
     Press `Ctrl+C` to stop watch mode.
 
-The tests use `cross-env` to set environment variables (`HTMX_VERSION`, `EXT_FILE`) needed by the Karma configuration (`karma.conf.cjs`).
+The tests use `cross-env` to set environment variables (`HTMX_VERSION`, `EXT_FILE`) (plus the optional `BROWSER`) read by the test runner configuration (`web-test-runner.config.mjs`).
 
 ## Contributing
 
