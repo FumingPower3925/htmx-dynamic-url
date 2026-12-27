@@ -46,8 +46,11 @@
                     }
 
                     if (found) {
-                        value = (current && typeof current.get === 'function') ? current.get() : current;
-                        resolved = true;
+                        const fallbackValue = (current && typeof current.get === 'function') ? current.get() : current;
+                        if (fallbackValue !== undefined) {
+                            value = fallbackValue;
+                            resolved = true;
+                        }
                     }
                 } catch (e) {
                     console.error(`dynamic-url: Error during window fallback for "${varName}"`, e);
@@ -56,7 +59,12 @@
             }
 
             if (resolved) {
-                return { resolved: true, value: value };
+                const stringValue = String(value);
+                if (stringValue === '.' || stringValue === '..') {
+                    console.warn(`dynamic-url: Refusing dot-segment value "${stringValue}" for "${varName}".`);
+                    return { resolved: false };
+                }
+                return { resolved: true, value: stringValue };
             } else {
                 console.warn(`dynamic-url: Could not resolve "${varName}". Resolver: ${resolver ? 'tried' : 'none'}, Fallback: ${allowFallback ? 'enabled' : 'disabled'}.`);
                 return { resolved: false };
@@ -67,7 +75,7 @@
             const result = resolveValue(varName);
             if (result.resolved) {
                 pathChanged = true;
-                return encodeURIComponent(String(result.value));
+                return encodeURIComponent(result.value);
             }
             return match;
         });

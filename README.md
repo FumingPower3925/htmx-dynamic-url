@@ -54,22 +54,22 @@ Include the extension script **after** HTMX has been loaded.
 
 ### CDN (Recommended)
 
-Use the jsDelivr CDN to load the extension. The examples below pin an immutable version tag (`@v1.2.1`) together with its SRI hash. HTMX 1.x, 2.x and 4.x are supported (the example loads HTMX 2.0.11); swap the HTMX script for the major line you use. Never reference `@main` with an `integrity` attribute: the file behind a branch changes, so the hash would break.
+Use the jsDelivr CDN to load the extension. The examples below pin an immutable version tag (`@v1.3.0`) together with its SRI hash. HTMX 1.x, 2.x and 4.x are supported (the example loads HTMX 2.0.11); swap the HTMX script for the major line you use. Never reference `@main` with an `integrity` attribute: the file behind a branch changes, so the hash would break.
 
 **Minified (Recommended for Production):**
 ```html
 <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.min.js" integrity="sha384-2OatzQy1H+Zd/IIrjr1TcuDGqLXeHhbooAyJY1KdQMKnr4LZ22k31GBLdYKHmVjg" crossorigin="anonymous"></script>
 
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/dist/dynamic-url.min.js" integrity="sha384-xxVgKkpktWTjUH4Cm0qayrpF+ExQhdH4qTYclC+Nnk9ueDVuDhbD6xmypjjRKUzG" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.3.0/dist/dynamic-url.min.js" integrity="sha384-DBH+DX4xlS07ponyC57xRiDEiXqg/x6e4XIxfcG6fAM9VwZgXVPJ1QbIoCToQvR4" crossorigin="anonymous"></script>
 ```
 
 **Source (for debugging):**
 ```html
 <script src="https://unpkg.com/htmx.org@2.0.11/dist/htmx.js" integrity="sha384-gmJEF2eAKY4e+FDN+qtKIivWyb6ANwDB7JUdUybKgQspPKyEX/pIRZG/0uaRoW2C" crossorigin="anonymous"></script>
 
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/src/dynamic-url.js" integrity="sha384-RdVIdMW+QYVcpskO4t93z4xDEt5Ax6ROTZ3VkQmZ2z5fNH9jY1c7VFreodRtBDiZ" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.3.0/src/dynamic-url.js" integrity="sha384-ShqpVmoavZorlsxq3hy9k5B+5La14/cIp1BLVXNnhD8askWNCwvL6iiJDShooXox" crossorigin="anonymous"></script>
 ```
-> **Note:** The SRI hashes above are for the exact `v1.2.1` and HTMX 2.0.11 files. When you change a version, regenerate the hash (e.g., via [srihash.org](https://www.srihash.org/) or `openssl dgst -sha384 -binary FILE | openssl base64 -A`). Release assets also include a `SHA384SUMS` file with hex digests for `sha384sum -c SHA384SUMS` (these are not the base64 `sha384-...` values used in `integrity` attributes). HTMX 4 support requires a release newer than `v1.2.1`; until then use a local build of this repository.
+> **Note:** The SRI hashes above are for the exact `v1.3.0` and HTMX 2.0.11 files. When you change a version, regenerate the hash (e.g., via [srihash.org](https://www.srihash.org/) or `openssl dgst -sha384 -binary FILE | openssl base64 -A`). Release assets also include a `SHA384SUMS` file with hex digests for `sha384sum -c SHA384SUMS` (these are not the base64 `sha384-...` values used in `integrity` attributes).
 
 ### Local File
 
@@ -221,11 +221,11 @@ Choose the extension that best matches the source of your dynamic data. While th
 
 For each `{placeholder}` found in an `hx-*` URL attribute just before an HTMX request is made:
 
-1.  **Resolver Check:** If `htmx.config.dynamicUrlResolver` is configured, call `resolver(placeholderName)`.
-2.  **Use Resolver Value:** If the resolver returns a value (not `undefined`), URL-encode this value and substitute it for the placeholder in the URL path. The process stops here for this placeholder.
-3.  **Fallback Check:** If the resolver was not configured, or it returned `undefined`, *and* if `htmx.config.dynamicUrlAllowWindowFallback` is `true`, attempt to resolve the `placeholderName` via the `window` object (including dot notation and the `.get()` pattern).
-4.  **Use Fallback Value:** If a value is found via the `window` fallback, URL-encode it and substitute it into the URL path. The process stops here.
-5.  **Resolution Failed:** If the placeholder could not be resolved by either method (or if fallback was disabled), log a warning to the console. The original `{placeholder}` text will remain unchanged in the URL path, which will likely lead to a 404 or other server error.
+1.  **Resolver Check:** If `htmx.config.dynamicUrlResolver` is configured, call `resolver(placeholderName, element)`. If it returns a value other than `undefined`, that value is selected (and fallback is not attempted).
+2.  **Fallback Check:** If the resolver was not configured, or it returned `undefined`, *and* `htmx.config.dynamicUrlAllowWindowFallback` is `true`, attempt to resolve `placeholderName` via own properties on `window` (including dot notation and the `.get()` pattern). If the property or `.get()` returns a value other than `undefined`, that value is selected.
+3.  **Dot-Segment Guard:** If the selected value converts to exactly `.` or `..`, it is rejected: a warning is logged and the original `{placeholder}` remains unchanged so it cannot trigger path-traversal normalization.
+4.  **Encode & Substitute:** Otherwise, URL-encode the selected value with `encodeURIComponent()` and substitute it for the `{placeholder}` in the URL path.
+5.  **Resolution Failed:** If no value was resolved (or if fallback was disabled), log a warning to the console. The original `{placeholder}` text will remain unchanged in the URL path, which will likely lead to a 404 or other server error.
 
 ## Examples
 
@@ -235,12 +235,13 @@ This repository includes a comprehensive set of examples demonstrating how to in
 
 The examples cover:
 
-* Vanilla JavaScript (simple objects/variables)
-* Nano Stores
-* Zustand (Vanilla)
-* Jotai (Vanilla)
-* @preact/signals-core
-* Valtio
+* [Vanilla JavaScript](./examples/1-vanilla-js/) (simple objects/variables)
+* [Nano Stores](./examples/2-nanostores/)
+* [Zustand (Vanilla)](./examples/3-zustand/)
+* [Jotai (Vanilla)](./examples/4-jotai-vanilla/)
+* [@preact/signals-core](./examples/5-preact-signals/)
+* [Valtio](./examples/6-valtio/)
+* [HTMX 4](./examples/7-htmx-4/) (global extension activation and `hx-action`/`hx-method`)
 
 ### Running the Examples
 
@@ -275,7 +276,7 @@ Ensure HTMX itself and this extension script are loaded in a CSP-compliant manne
 * The `dynamicUrlResolver` should return the intended data (`string`, `number`, `boolean`).
 * The extension automatically applies `encodeURIComponent()` to the resolved value *after* it's returned by the resolver (or fallback) and *before* it's substituted into the URL path. This prevents values containing special characters (like `/`, `?`, `&`) from breaking the URL structure.
 
-* Values of exactly `.` or `..` are not neutralised by `encodeURIComponent()`, and a browser or server may treat them as path segments (`/users/../admin`). Validate resolver output so it never yields `.` or `..` for a path segment.
+* Resolved values equal to `.` or `..` (after string conversion) are rejected by the extension: a warning is logged and the `{placeholder}` is left unchanged rather than substituted, preventing browsers and `new URL()` from normalizing path-traversal segments (such as `/users/../admin`). Note that WHATWG URL parsers also normalize percent-encoded dot segments (`%2E` / `%2E%2E`), so refusing them outright is required to block traversal.
 
 ### Regex Safety
 
@@ -286,8 +287,8 @@ The internal mechanism for finding `{placeholders}` uses safe string methods or 
 When loading this extension (or HTMX itself) from a CDN, it is highly recommended to use the `integrity` attribute on the `<script>` tag. This ensures the browser only executes the script if its content matches the expected hash, protecting against CDN compromises. Remember to generate the correct hash for the specific version you are using.
 
 ```html
-<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.2.1/dist/dynamic-url.min.js"
-        integrity="sha384-xxVgKkpktWTjUH4Cm0qayrpF+ExQhdH4qTYclC+Nnk9ueDVuDhbD6xmypjjRKUzG"
+<script src="https://cdn.jsdelivr.net/gh/FumingPower3925/htmx-dynamic-url@v1.3.0/dist/dynamic-url.min.js"
+        integrity="sha384-DBH+DX4xlS07ponyC57xRiDEiXqg/x6e4XIxfcG6fAM9VwZgXVPJ1QbIoCToQvR4"
         crossorigin="anonymous"></script>
 ```
 
