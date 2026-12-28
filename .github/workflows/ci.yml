@@ -16,6 +16,26 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  typecheck:
+    name: Typecheck
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: lts/*
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Typecheck types/dynamic-url.d.ts
+        run: npm run typecheck
+
   test:
     name: Test (${{ matrix.browser }})
     runs-on: ubuntu-latest
@@ -49,4 +69,4 @@ jobs:
       - name: Run tests
         env:
           BROWSER: ${{ matrix.browser }}
-        run: npm test
+        run: npm run test:src && npm run test:min
