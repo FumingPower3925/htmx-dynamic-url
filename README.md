@@ -298,10 +298,11 @@ This project uses [@web/test-runner](https://modern-web.dev/docs/test-runner/ove
 
 **Prerequisites:**
 
-1.  Clone the repository: `git clone https://github.com/FumingPower3925/htmx-dynamic-url.git`
-2.  Navigate to the root directory: `cd htmx-dynamic-url`
-3.  Install development dependencies: `npm install`
-4.  Install the Playwright browsers: `npx playwright install chromium firefox webkit` (on Linux, add `--with-deps` to also install the required system libraries).
+1.  Node.js 22 or newer for the development and test tooling (`@web/test-runner` prints `EBADENGINE` warnings on Node 20). This only applies to running the tests and build locally: the extension itself is plain browser JavaScript with no Node.js dependency.
+2.  Clone the repository: `git clone https://github.com/FumingPower3925/htmx-dynamic-url.git`
+3.  Navigate to the root directory: `cd htmx-dynamic-url`
+4.  Install development dependencies: `npm install`
+5.  Install the Playwright browsers: `npx playwright install chromium firefox webkit` (on Linux, add `--with-deps` to also install the required system libraries).
 
 **Running Tests:**
 
@@ -310,6 +311,12 @@ This project uses [@web/test-runner](https://modern-web.dev/docs/test-runner/ove
     npm test
     ```
     This command will first build the minified version (`npm run build`), then run the complete test suite against HTMX v1, v2, and v4 using both the source and minified extension files.
+
+* **Typecheck the TypeScript declarations:**
+    ```bash
+    npm run typecheck
+    ```
+    This runs `tsc` in `noEmit` mode (type checking only, no output files) on small consumer files (`typecheck/`) against the `types/dynamic-url.d.ts` declarations with HTMX v1, v2, and v4.
 
 * **Run tests only for the source file (HTMX v1, v2, & v4):**
     ```bash

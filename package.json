@@ -7,6 +7,7 @@
   "scripts": {
     "clean": "node -e \"require('fs').rmSync('dist',{recursive:true,force:true})\"",
     "build": "npm run clean && node -e \"require('fs').mkdirSync('dist',{recursive:true})\" && terser src/dynamic-url.js --compress --mangle --output dist/dynamic-url.min.js --source-map \"filename='dist/dynamic-url.min.js.map',url='dynamic-url.min.js.map',includeSources\"",
+    "typecheck": "tsc -p typecheck/tsconfig.v1.json && tsc -p typecheck/tsconfig.v2.json && tsc -p typecheck/tsconfig.v4.json",
     "test": "npm run build && npm run test:src && npm run test:min",
     "test:src": "npm run test:v1:src && npm run test:v2:src && npm run test:v4:src",
     "test:min": "npm run test:v1:min && npm run test:v2:min && npm run test:v4:min",
@@ -50,7 +51,8 @@
     "htmx-v1": "npm:htmx.org@^1.9.12",
     "htmx-v2": "npm:htmx.org@^2.0.11",
     "htmx-v4": "npm:htmx.org@^4.0.2",
-    "terser": "^5.51.4"
+    "terser": "^5.51.4",
+    "typescript": "^7.1.2"
   },
   "files": [
     "src/dynamic-url.js",
@@ -60,7 +62,6 @@
     "LICENSE"
   ],
   "overrides": {
-    "serialize-javascript": "^7.0.5",
     "koa": "^3.3.1"
   },
   "types": "types/dynamic-url.d.ts"
