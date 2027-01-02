@@ -17,7 +17,10 @@ function updateDisplay(state) {
 useAppStore.subscribe(updateDisplay);
 
 function resolveAppVariable(varName) {
-    return useAppStore.getState()[varName];
+    const state = useAppStore.getState();
+    return Object.prototype.hasOwnProperty.call(state, varName) && typeof state[varName] !== 'function'
+        ? state[varName]
+        : undefined;
 }
 
 // Make sure to include the htmx library before this script
