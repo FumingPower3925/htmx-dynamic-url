@@ -10,7 +10,7 @@ function updateDisplay() {
 subscribe(appState, updateDisplay);
 
 function resolveAppVariable(varName) {
-    return appState[varName];
+    return Object.prototype.hasOwnProperty.call(appState, varName) ? appState[varName] : undefined;
 }
 
 // Make sure to include the htmx library before this script

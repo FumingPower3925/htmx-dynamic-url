@@ -28,6 +28,9 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
+      - name: Typecheck types/dynamic-url.d.ts
+        run: npm run typecheck
+
       - name: Install Playwright browsers
         run: npx playwright install --with-deps chromium firefox webkit
 

@@ -13,7 +13,9 @@ effect(() => updateDisplay('user-id', userId.value));
 effect(() => updateDisplay('item-id', itemId.value));
 
 function resolveAppVariable(varName) {
-    return stateSignals[varName]?.value;
+    return Object.prototype.hasOwnProperty.call(stateSignals, varName)
+        ? stateSignals[varName].value
+        : undefined;
 }
 
 // Make sure to include the htmx library before this script

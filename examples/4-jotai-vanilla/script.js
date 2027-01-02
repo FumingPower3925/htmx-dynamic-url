@@ -14,8 +14,9 @@ appStore.sub(userIdAtom, () => updateDisplay('user-id', appStore.get(userIdAtom)
 appStore.sub(itemIdAtom, () => updateDisplay('item-id', appStore.get(itemIdAtom)));
 
 function resolveAppVariable(varName) {
-    const atomToGet = stateAtoms[varName];
-    return atomToGet ? appStore.get(atomToGet) : undefined;
+    return Object.prototype.hasOwnProperty.call(stateAtoms, varName)
+        ? appStore.get(stateAtoms[varName])
+        : undefined;
 }
 
 // Make sure to include the htmx library before this script

@@ -13,7 +13,7 @@ onSet(userId, ({ newValue }) => updateDisplay('user-id', newValue));
 onSet(itemId, ({ newValue }) => updateDisplay('item-id', newValue));
 
 function resolveAppVariable(varName) {
-    return stateAtoms[varName]?.get();
+    return Object.prototype.hasOwnProperty.call(stateAtoms, varName) ? stateAtoms[varName].get() : undefined;
 }
 
 // Make sure to include the htmx library before this script
